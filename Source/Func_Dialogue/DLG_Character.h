@@ -6,6 +6,8 @@
 #include "GameFramework/Character.h"
 #include "DLG_Character.generated.h"
 
+class UCameraComponent;
+
 UCLASS()
 class FUNC_DIALOGUE_API ADLG_Character : public ACharacter
 {
@@ -17,4 +19,9 @@ public:
 public:
 	/** Input Actions */
 	void MoveAction(FVector2D Value);
+	void CameraAction(FVector2D Value);
+
+protected:
+	UPROPERTY(VisibleAnywhere, Category = "DLG")
+	TObjectPtr<UCameraComponent> CameraComponent;
 };

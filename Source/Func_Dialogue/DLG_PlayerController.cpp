@@ -89,3 +89,11 @@ void ADLG_PlayerController::CameraAction(const FInputActionValue& Value)
 		PossessedCharacter->CameraAction(Value.Get<FVector2D>());
 	}
 }
+
+void ADLG_PlayerController::InteractAction(const FInputActionValue& Value)
+{
+	if (PossessedCharacter)
+	{
+		PossessedCharacter->InteractAction();
+	}
+}

@@ -4,6 +4,7 @@
 #include "DLG_Character.h"
 
 #include "Camera\CameraComponent.h"
+#include "Interface\DLG_InteractableInterface.h"
 
 // Sets default values
 ADLG_Character::ADLG_Character()
@@ -14,6 +15,13 @@ ADLG_Character::ADLG_Character()
 
 	CameraComponent->bEnableFirstPersonFieldOfView = true;
 	CameraComponent->bEnableFirstPersonScale = true;
+}
+
+void ADLG_Character::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	UpdateCameraFocus();
 }
 
 void ADLG_Character::MoveAction(FVector2D Value)
@@ -32,4 +40,51 @@ void ADLG_Character::CameraAction(FVector2D Value)
 
 	AddControllerYawInput(Right);
 	AddControllerPitchInput(Up);
+}
+
+void ADLG_Character::InteractAction()
+{
+	if (IDLG_InteractableInterface* Interactable = Cast<IDLG_InteractableInterface>(FocusedActor))
+	{
+		Interactable->Interact();
+	}
+}
+
+void ADLG_Character::UpdateCameraFocus()
+{
+	FVector Start = CameraComponent->GetComponentLocation();
+	FRotator Rot = CameraComponent->GetComponentRotation();
+	FVector End = Start + (Rot.Vector() * CameraFocusDistance);
+
+	FHitResult Result;
+	FCollisionQueryParams Params;
+
+	bool bHit = GetWorld()->LineTraceSingleByChannel(OUT Result,
+		Start, End, ECollisionChannel::ECC_Visibility, Params);
+
+	ChangeFocusedActor(Result.GetActor());
+}
+
+void ADLG_Character::ChangeFocusedActor(AActor* NewActor)
+{
+	if (NewActor == nullptr)
+	{
+		if (IDLG_InteractableInterface* OldFocused = Cast<IDLG_InteractableInterface>(FocusedActor))
+		{
+			OldFocused->HideOutline();
+		}
+	}
+	else if (FocusedActor != NewActor)
+	{
+		if (IDLG_InteractableInterface* OldFocused = Cast<IDLG_InteractableInterface>(FocusedActor))
+		{
+			OldFocused->HideOutline();
+		}
+		if (IDLG_InteractableInterface* NewFocused = Cast<IDLG_InteractableInterface>(NewActor))
+		{
+			NewFocused->ShowOutline();
+		}
+	}
+
+	FocusedActor = NewActor;
 }

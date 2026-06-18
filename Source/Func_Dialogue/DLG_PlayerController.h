@@ -29,6 +29,9 @@ protected:
 	UFUNCTION()
 	void CameraAction(const FInputActionValue& Value);
 
+	UFUNCTION()
+	void InteractAction(const FInputActionValue& Value);
+
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "DLG")
 	TObjectPtr<ADLG_Character> PossessedCharacter = nullptr;

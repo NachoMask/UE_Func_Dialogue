@@ -3,10 +3,12 @@
 
 #include "DLG_PlayerController.h"
 
+#include "DLG_Character.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "DLG_Character.h"
+#include "DLG_DialogueWidget.h"
+#include "DLG_DialogueSubsystem.h"
 
 void ADLG_PlayerController::OnPossess(APawn* aPawn)
 {
@@ -28,7 +30,54 @@ void ADLG_PlayerController::SetupInputComponent()
 		EnhancedInputComponent->ClearActionBindings();
 
 		BindActions(MoveIMC);
+		BindActions(DialogueIMC);
 	}
+}
+
+void ADLG_PlayerController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (DialogueWidgetClass)
+	{
+		DialogueWidget = CreateWidget<UDLG_DialogueWidget>(this, DialogueWidgetClass);
+		if (DialogueWidget)
+		{
+			DialogueWidget->AddToViewport(0);
+			DialogueWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
+
+	if (UDLG_DialogueSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UDLG_DialogueSubsystem>())
+	{
+		Subsystem->RegisterPlayerController(this);
+
+		if (DialogueWidget)
+		{
+			Subsystem->OnUpdateSpeaker.AddUObject(DialogueWidget, &UDLG_DialogueWidget::SetSpeakerText);
+			Subsystem->OnUpdateDialogue.AddUObject(DialogueWidget, &UDLG_DialogueWidget::SetDialogueText);
+		}
+	}
+}
+
+void ADLG_PlayerController::EnterDialogueInputMode()
+{
+	if (DialogueWidget && DialogueWidget->GetVisibility() != ESlateVisibility::Visible)
+	{
+		DialogueWidget->SetVisibility(ESlateVisibility::Visible);
+	}
+
+	SetupInputs(DialogueIMC);
+}
+
+void ADLG_PlayerController::ExitDialogueInputMode()
+{
+	if (DialogueWidget && DialogueWidget->GetVisibility() != ESlateVisibility::Hidden)
+	{
+		DialogueWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+
+	SetupInputs(MoveIMC);
 }
 
 void ADLG_PlayerController::BindActions(UInputMappingContext* Context)
@@ -95,5 +144,13 @@ void ADLG_PlayerController::InteractAction(const FInputActionValue& Value)
 	if (PossessedCharacter)
 	{
 		PossessedCharacter->InteractAction();
+	}
+}
+
+void ADLG_PlayerController::ProgressDialogueAction(const FInputActionValue& Value)
+{
+	if (UDLG_DialogueSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UDLG_DialogueSubsystem>())
+	{
+		Subsystem->ProgressDialogue();
 	}
 }
